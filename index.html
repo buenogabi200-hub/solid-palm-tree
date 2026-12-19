@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b0820"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Mãos de Titã"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <script>
-window.__PWA=true;window.__BUILD='19/12 02:19';
+window.__PWA=true;window.__BUILD='19/12 10:46';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){window.__newVersion=true;if(window.__mt&&window.__mt.S.phase==='menu')location.reload()}had=true})}catch(e){}})}
 </script>
 <title>Mãos de Titã</title>
@@ -158,7 +158,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="seg"><button data-cam="user">Frontal</button><button data-cam="environment">Traseira</button></div>
     <small>Visual</small>
     <div class="seg"><button data-view="normal">Normal</button><button data-view="ar">Transparente</button></div>
-    <div id="camopts" class="campanel-in"><small>Mãos lidas</small>
+    <div id="camopts" class="campanel-in"><small>Precisão das mãos</small>
+      <div class="seg"><button data-prec="lite">Normal</button><button data-prec="full">Alta</button></div>
+      <small>Mãos lidas</small>
       <div class="seg"><button data-hands="1">1 mão (leve)</button><button data-hands="2">2 mãos</button></div>
       <div class="row2"><button class="hbtn" data-act="pip">Prévia</button><button class="hbtn" data-act="calib">Recalibrar</button></div></div>
   </div>
@@ -205,6 +207,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div class="seg" id="modeseg"><button class="on" data-m="defesa">Defesa em ondas</button><button data-m="sandbox">Sandbox livre</button></div>
       <div class="opt"><small>Câmera</small><div class="seg"><button data-cam="user">Frontal</button><button data-cam="environment">Traseira</button></div></div>
       <div class="opt"><small>Visual</small><div class="seg"><button data-view="normal">Normal</button><button data-view="ar">Transparente</button></div></div>
+      <div class="opt"><small>Precisão das mãos</small><div class="seg"><button data-prec="lite">Normal</button><button data-prec="full">Alta</button></div></div>
       <button class="big" id="goCam">Jogar com a câmera</button>
       <button class="big alt" id="goMouse">Jogar com mouse ou toque</button>
       <button class="big alt" id="install" hidden>Instalar como app</button>
@@ -890,7 +893,7 @@ function ptSlot(e){if(e.pointerType==='mouse'){if(!PT[0])PT[0]={id:-1,x:e.client
   const i=PT.findIndex(q=>q&&q.id===e.pointerId);return i}
 window.addEventListener('pointermove',e=>{if(!MOUSE.on)return;const s=ptSlot(e);if(s<0)return;PT[s].x=e.clientX;PT[s].y=e.clientY});
 window.addEventListener('pointerdown',e=>{Sfx.init();if(!MOUSE.on)return;
-  if(e.target.closest&&e.target.closest('[data-act],[data-cam],[data-view],[data-hands],#campanel'))return;
+  if(e.target.closest&&e.target.closest('[data-act],[data-cam],[data-view],[data-hands],[data-prec],#campanel'))return;
   let s;if(e.pointerType==='mouse')s=ptSlot(e);else{s=PT[0]?(PT[1]?-1:1):0;if(s>=0)PT[s]={id:e.pointerId,x:e.clientX,y:e.clientY,down:false,type:e.pointerType,fresh:true}}
   if(s<0)return;const q=PT[s],h=hands[s];q.x=e.clientX;q.y=e.clientY;q.down=true;
   const pc=e.target.closest&&e.target.closest('[data-build]');
@@ -906,7 +909,7 @@ function setMode(m){MOUSE.mode=m;setModeBtn(m)}
 function setModeBtn(m){$$('[data-act^="mode-"]').forEach(b=>b.classList.toggle('on',b.dataset.act==='mode-'+m))}
 
 /* ===== interação ===== */
-function hudAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('[data-act],[data-build],[data-cam],[data-view],[data-hands]'):null}
+function hudAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('[data-act],[data-build],[data-cam],[data-view],[data-hands],[data-prec]'):null}
 const gmetric=(P,c)=>Math.hypot(P.x-c.x,P.z-c.z)+.25*Math.abs(P.y-c.y);
 function startGhost(h,type){
   const d=BDEF[type];if(S.mode==='defesa'&&S.coins<d.cost){toast('Moedas insuficientes');Sfx.play('nope');return false}
@@ -1009,24 +1012,29 @@ function drawHand(h){
 
 /* ===== câmera + MediaPipe ===== */
 const ASSET_URLS={};
-const MODEL_FILE=MOB?'hand_landmark_lite.tflite':'hand_landmark_full.tflite';
+const modelName=p=>(p||CAMSET.prec)==='full'?'hand_landmark_full.tflite':'hand_landmark_lite.tflite';
+async function decodeAsset(el){
+  const name=el.dataset.asset;if(ASSET_URLS[name])return;
+  const bin=atob(el.textContent.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  let blob=new Blob([u]);
+  if(el.dataset.enc==='gzip')blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  ASSET_URLS[name]=URL.createObjectURL(new Blob([blob],{type:el.dataset.mime||'application/octet-stream'}));el.textContent=''}
 async function assetUrls(){
   if(ASSET_URLS.done)return ASSET_URLS;
-  for(const el of $$('script[data-asset]')){const name=el.dataset.asset;if(/\.tflite$/.test(name)&&name!==MODEL_FILE)continue;
-    const bin=atob(el.textContent.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    let blob=new Blob([u]);
-    if(el.dataset.enc==='gzip')blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-    ASSET_URLS[name]=URL.createObjectURL(new Blob([blob],{type:el.dataset.mime||'application/octet-stream'}));el.textContent=''}
+  for(const el of $$('script[data-asset]')){if(/\.tflite$/.test(el.dataset.asset))continue;await decodeAsset(el)}
   ASSET_URLS.done=true;return ASSET_URLS}
+/* o modelo de mãos só é decodificado quando é usado (leve ou preciso) */
+async function modelUrl(name){if(ASSET_URLS[name])return;const el=$$('script[data-asset]').find(e=>e.dataset.asset===name);if(el)await decodeAsset(el)}
 /* ===== câmera: frontal ou traseira, visual normal ou transparente ===== */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const CAMSET={facing:lsGet('mt_facing')==='environment'?'environment':'user',view:lsGet('mt_view')==='ar'?'ar':'normal',hands:lsGet('mt_hands')==='1'?1:2};
+const CAMSET={facing:lsGet('mt_facing')==='environment'?'environment':'user',view:lsGet('mt_view')==='ar'?'ar':'normal',hands:lsGet('mt_hands')==='1'?1:2,prec:lsGet('mt_prec')==='full'?'full':lsGet('mt_prec')==='lite'?'lite':(MOB?'lite':'full'),precManual:lsGet('mt_prec')==='full'&&MOB};
 function layoutCamVideo(){const v=$('#cam'),k=camK(),w=CAM.vw*k,h=CAM.vh*k;
   v.style.width=w+'px';v.style.height=h+'px';v.style.left=(window.innerWidth-w)/2+'px';v.style.top=(window.innerHeight-h)/2+'px';v.style.transform=CAM.mirror?'scaleX(-1)':'none'}
 function refreshCamUI(){
   $$('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===CAMSET.facing));
   $$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===CAMSET.view));
-  $$('[data-hands]').forEach(b=>b.classList.toggle('on',+b.dataset.hands===CAMSET.hands))}
+  $$('[data-hands]').forEach(b=>b.classList.toggle('on',+b.dataset.hands===CAMSET.hands));
+  $$('[data-prec]').forEach(b=>b.classList.toggle('on',b.dataset.prec===CAMSET.prec))}
 function applyView(){
   const ar=CAMSET.view==='ar'&&!!CAM.stream;
   document.body.classList.toggle('ar',ar);
@@ -1058,11 +1066,32 @@ async function startCamera(){
   await openStream();
   if(!CAM.inst){
     if(typeof window.Hands!=='function')throw new Error('o leitor de mãos não está incluído nesta versão da página');
-    const urls=await assetUrls();CAM.asked=[];
-    const hd=new window.Hands({locateFile:(f,prefix)=>{CAM.asked.push(f);return urls[f]||((prefix||'')+f)}});
-    hd.setOptions({maxNumHands:CAMSET.hands,modelComplexity:MOB?0:1,minDetectionConfidence:.55,minTrackingConfidence:.5,selfieMode:false});
-    hd.onResults(onHandResults);await hd.initialize();CAM.inst=hd}
+    CAM.inst=await makeHands()}
   CAM.on=true;CAM.s0=null;CAM.acc=[];CAM.frames=0;CAM.busy=false;CAM.nextAt=0}
+async function makeHands(){
+  const urls=await assetUrls();await modelUrl(modelName());CAM.asked=[];
+  const hd=new window.Hands({locateFile:(f,prefix)=>{CAM.asked.push(f);return urls[f]||((prefix||'')+f)}});
+  hd.setOptions({maxNumHands:CAMSET.hands,modelComplexity:CAMSET.prec==='full'?1:0,minDetectionConfidence:.55,minTrackingConfidence:.5,selfieMode:false});
+  hd.onResults(onHandResults);await hd.initialize();return hd}
+let precBusy=false;
+async function setPrec(p){
+  if(CAMSET.prec===p||precBusy)return;
+  const prev=CAMSET.prec;CAMSET.prec=p;CAMSET.precManual=MOB&&p==='full';lsSet('mt_prec',p);refreshCamUI();CAM.slowN=0;CAM.cost=0;
+  if(!CAM.inst)return;
+  precBusy=true;const was=CAM.on;CAM.on=false;toast('Trocando a precisão das mãos…');
+  try{
+    while(CAM.busy)await new Promise(r=>setTimeout(r,30));
+    const old=CAM.inst;CAM.inst=null;try{old.close()}catch(e){}
+    CAM.inst=await makeHands();
+    toast(p==='full'?'Precisão alta. Se o jogo travar, volte para Normal.':'Precisão normal')}
+  catch(e){
+    CAMSET.prec=prev;CAMSET.precManual=false;lsSet('mt_prec',prev);refreshCamUI();
+    try{CAM.inst=await makeHands();toast('Não consegui trocar a precisão')}catch(e2){toast('Erro ao reiniciar a leitura das mãos. Feche e abra o jogo.')}}
+  CAM.on=was;CAM.busy=false;CAM.nextAt=0;precBusy=false}
+function uiSetPrec(p){
+  if(S.phase==='play'||S.phase==='calib'){setPrec(p);return}
+  CAMSET.prec=p;CAMSET.precManual=MOB&&p==='full';lsSet('mt_prec',p);refreshCamUI();
+  if(CAM.inst&&!CAM.on){try{CAM.inst.close()}catch(e){}CAM.inst=null}}
 function stopCamera(){CAM.on=false;closeStream()}
 async function setFacing(f){
   CAMSET.facing=f;lsSet('mt_facing',f);refreshCamUI();
@@ -1083,14 +1112,14 @@ function setHands(n,auto){
 /* no menu só guarda a escolha; durante o jogo aplica na hora */
 function uiSetFacing(f){if(S.phase==='play'||S.phase==='calib')setFacing(f);else{CAMSET.facing=f;lsSet('mt_facing',f);refreshCamUI()}}
 function uiSetView(v){if(S.phase==='play'||S.phase==='calib')setView(v);else{CAMSET.view=v;lsSet('mt_view',v);refreshCamUI()}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cam],[data-view],[data-hands]');if(!b)return;Sfx.init();if(b.dataset.cam)uiSetFacing(b.dataset.cam);else if(b.dataset.view)uiSetView(b.dataset.view);else setHands(+b.dataset.hands)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cam],[data-view],[data-hands],[data-prec]');if(!b)return;Sfx.init();if(b.dataset.cam)uiSetFacing(b.dataset.cam);else if(b.dataset.view)uiSetView(b.dataset.view);else if(b.dataset.prec)uiSetPrec(b.dataset.prec);else setHands(+b.dataset.hands)});
 /* leitura das mãos: no máximo ~55% do tempo do processador, o resto fica para desenhar o jogo */
 function pollCamera(){
   if(!CAM.on||!CAM.inst||CAM.busy)return;const v=$('#cam');if(v.readyState<2||v.currentTime===CAM.lastVT)return;
   const t0=performance.now();if(t0<CAM.nextAt)return;CAM.lastVT=v.currentTime;CAM.busy=true;
   CAM.inst.send({image:v}).catch(e=>{CAM.err=String(e)}).then(()=>{const t1=performance.now(),c=t1-t0;CAM.cost=CAM.cost?CAM.cost*.8+c*.2:c;CAM.busy=false;
     CAM.nextAt=t0+Math.max(1000/30,CAM.cost*1.6);
-    if(CAMSET.hands===2&&CAM.mode&&S.phase==='play'){if(CAM.cost>45){if(++CAM.slowN>24)setHands(1,true)}else CAM.slowN=Math.max(0,CAM.slowN-1)}
+    if(!CAMSET.precManual&&!precBusy&&CAM.mode&&S.phase==='play'&&(CAMSET.hands===2||CAMSET.prec==='full')){if(CAM.cost>45){if(++CAM.slowN>24){CAM.slowN=0;if(CAMSET.prec==='full'){setPrec('lite');toast('Precisão normal ativada para o jogo ficar mais fluido.')}else setHands(1,true)}}else CAM.slowN=Math.max(0,CAM.slowN-1)}
     CAM.rateN++;if(t1-CAM.rateT>1000){CAM.rate=CAM.rateN*1000/(t1-CAM.rateT);CAM.rateN=0;CAM.rateT=t1}})}
 function onHandResults(res){
   CAM.frames=(CAM.frames||0)+1;const t=nowS(),list=res.multiHandLandmarks||[],used=[false,false];
