@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b0820"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Mãos de Titã"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <script>
-window.__PWA=true;window.__BUILD='19/12 10:46';
+window.__PWA=true;window.__BUILD='19/12 19:50';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){window.__newVersion=true;if(window.__mt&&window.__mt.S.phase==='menu')location.reload()}had=true})}catch(e){}})}
 </script>
 <title>Mãos de Titã</title>
@@ -176,6 +176,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="hbtn on" data-act="mode-grab">Pegar</button>
     <button class="hbtn" data-act="mode-flick">Peteleco</button>
     <button class="hbtn" data-act="mode-cut">Cortar</button>
+    <button class="hbtn" data-act="mode-crush">Esmagar</button>
   </div>
   <div id="banner"></div>
   <div id="toast"></div>
@@ -198,6 +199,7 @@ button{font:inherit;color:inherit;cursor:pointer}
         <li><b>Peteleco</b><span>Prenda o indicador no polegar e solte rápido perto do inimigo.</span></li>
         <li><b>Pegar e jogar</b><span>Pinça (polegar + indicador) sobre o inimigo, mova e solte. Jogue para fora da mesa.</span></li>
         <li><b>Partir ao meio</b><span>Mão aberta e reta, num golpe rápido atravessando o inimigo.</span></li>
+        <li><b>Esmagar</b><span>Mão aberta sobre os inimigos, depois feche a mão: eles são puxados conforme você fecha. Feche por completo para esmagar todos. Abrir antes solta.</span></li>
         <li><b>Soco</b><span>Punho fechado em movimento rápido.</span></li>
         <li><b>Construir</b><span>Pince uma carta da prateleira e solte no campo.</span></li>
         <li><b>Profundidade</b><span>Aproxime a mão da câmera para descer até a mesa. A sombra no chão mostra onde ela está.</span></li>
@@ -387,9 +389,11 @@ const Sfx=(()=>{let ctx,master,on=true;const last={};
     place(){tone(300,200,.1,'triangle',.3);noise(.08,.2,500)},
     nope(){tone(180,120,.18,'square',.15)},
     horn(){tone(220,220,.5,'sawtooth',.18);tone(330,330,.5,'sawtooth',.12,.1)},
-    lose(){tone(300,60,1.2,'sawtooth',.25)}
+    lose(){tone(300,60,1.2,'sawtooth',.25)},
+    crush(){tone(95,32,.42,'sine',.75);tone(260,50,.22,'sawtooth',.2);noise(.34,.5,700,'lowpass',0,90);noise(.18,.3,2400,'bandpass',.02,500)},
+    squeeze(){tone(150,110,.09,'triangle',.12)}
   };
-  return{init,toggle(){on=!on;return on},get on(){return on},
+  return{init,tone,toggle(){on=!on;return on},get on(){return on},
     play(n,gap=.05){if(!ctx||!on)return;const t=performance.now()/1000;if(last[n]&&t-last[n]<gap)return;last[n]=t;bank[n]&&bank[n]()}}})();
 
 /* ===== renderer / cena ===== */
@@ -631,6 +635,7 @@ class Enemy{
   damage(d,src){if(!this.alive)return;if(BLOOD.on&&d>=4)emit(this.center(),Math.min(9,2+(d*.5|0)),{colors:COL.blood,speed:2.6,size:.07,life:.7,grav:12,blood:true});this.hp-=d;this.flash=1;this.bar.visible=true;setBar(this.bar,this.hp/this.maxHp);if(this.hp<=0)this.kill(src)}
   kill(src){if(!this.alive)return;this.state='dying';this.dyT=.32;this.holder=null;S.kills++;
     if(BLOOD.on){emit(this.center(),22,{colors:COL.blood,speed:4,size:.1,life:.9,grav:12,blood:true});emit(this.center(),6,{colors:COL.poof,speed:2,size:.14,life:.4,grav:1});splat(this.pos.x,this.pos.z,.26,3)}else emit(this.center(),16,{colors:COL.poof,speed:3,size:.16,life:.6,grav:2});Sfx.play('pop',.04);
+    if(src==='crush')this.dyT=.42;
     let bonus=0,t='';if(src==='impact'&&this.flung){bonus=4;t='Arremesso!'}if(src==='trap')bonus=0;
     addCoins(this.def.coin+bonus,this.center());if(t)popText(this.center().add(V(0,.5,0)),t,'cyan')}
   knock(v,stun=.8){this.vel.copy(v);this.state='thrown';this.thrownT=0;this.recT=stun;this.holder=null;const k=clamp(v.length()*.5,2,12);this.ang.set(rand(-k,k),rand(-k*.4,k*.4),rand(-k,k));this.flung=true}
@@ -643,7 +648,7 @@ class Enemy{
     this.tm+=dt;this.hitCD-=dt;this.cutCD-=dt;
     if(this.flash>0){this.flash=Math.max(0,this.flash-dt*5);flashMats(this.mats,this.flash)}
     switch(this.state){
-      case'dying':this.dyT-=dt;this.root.scale.setScalar(this.sc*Math.max(0,this.dyT/.32));this.tum.y+=dt*14;if(this.dyT<=0)this.remove();break;
+      case'dying':this.dyT-=dt;if(this.crushed){const k=Math.max(0,this.dyT/.42);this.root.scale.set(this.sc*(1+(1-k)*.7),Math.max(.02,this.sc*k*k*.55),this.sc*(1+(1-k)*.7))}else this.root.scale.setScalar(this.sc*Math.max(0,this.dyT/.32));this.tum.y+=dt*(this.crushed?4:14);if(this.dyT<=0)this.remove();break;
       case'held':this.tum.x=lerp(this.tum.x,this.holder?clamp(-this.holder.vel.z*.05,-.9,.9):0,Math.min(1,dt*8));this.tum.z=lerp(this.tum.z,this.holder?clamp(this.holder.vel.x*.05,-.9,.9):0,Math.min(1,dt*8));break;
       case'thrown':this.updateThrown(dt);break;
       case'recover':this.recT-=dt;this.tum.multiplyScalar(Math.max(0,1-dt*8));if(this.type==='lancer')this.pos.y=0;if(this.recT<=0){this.state='walk';this.tum.set(0,0,0)}break;
@@ -809,7 +814,7 @@ function updateWaves(dt){
 
 function clearWorld(){clearBlood();for(const e of [...S.enemies])e.removeNow();for(const b of [...S.buildings])b.dispose();for(const p of S.proj)scene.remove(p.m);S.proj=[];
   for(const h of S.halves)scene.remove(h.g);S.halves=[];S.queue=[]}
-function resetGame(mode){clearWorld();S.mode=mode;S.score=0;S.kills=0;S.cuts=0;S.tossed=0;S.wave=0;S.waveActive=false;S.nextT=3;castle.hp=castle.maxHp;castle.alive=true;S.coins=mode==='sandbox'?99999:150;S.paused=false}
+function resetGame(mode){clearWorld();S.mode=mode;S.score=0;S.kills=0;S.cuts=0;S.crushed=0;S.tossed=0;S.wave=0;S.waveActive=false;S.nextT=3;castle.hp=castle.maxHp;castle.alive=true;S.coins=mode==='sandbox'?99999:150;S.paused=false}
 
 /* ===== mãos: filtro, mapeamento câmera -> cena, gestos ===== */
 const nowS=()=>performance.now()/1000;
@@ -821,10 +826,15 @@ const CAM={vw:640,vh:480,s0:null,acc:[],on:false,landmarker:null,lastVT:-1,strea
 function camK(){return Math.max(window.innerHeight/(CAM.vh*CAM.fy),window.innerWidth/(CAM.vw*CAM.fx))}
 function lmPx(x,y){const W=window.innerWidth,H=window.innerHeight,k=camK();return[W/2+(CAM.mirror?.5-x:x-.5)*CAM.vw*k,H/2+(y-.5)*CAM.vh*k,k]}
 const TIPS=[4,8,12,16,20];
+function makeCrushRing(i){const col=i?0xffa8e0:0x7ff2ff;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.93,1,56),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false}));
+  for(const m of[ring,disc]){m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=3;m.frustumCulled=false;scene.add(m)}
+  return{ring,disc,col}}
 function newHand(i){return{id:i,active:false,mouse:false,lastSeen:0,lastT:0,vis:makeHandVis(i?0xffa8e0:0x7ff2ff),
   filt:Array.from({length:63},()=>new OneEuro()),f:Array.from({length:21},()=>({x:0,y:0,z:0})),
   pts:Array.from({length:21},()=>V()),ptsPrev:Array.from({length:21},()=>V()),pv:Array.from({length:21},()=>V()),tDet:0,shown:Array.from({length:21},()=>V()),prev:Array.from({length:21},()=>V()),palm:V(),vel:V(),tipV:TIPS.map(()=>V()),tipPrev:TIPS.map(()=>V()),palmPrev:V(),
-  L:2.6,hs:1,size:0,u:.5,pinch:false,pinchEdge:0,pinchPt:V(),hist:[],pose:'idle',cursor:{x:-99,y:-99},carry:null,snapUntil:0,readyT:-9,curl:1,firstFrame:true,hot:null,blade:true,hudLock:0}}
+  L:2.6,hs:1,size:0,u:.5,pinch:false,pinchEdge:0,pinchPt:V(),hist:[],pose:'idle',cursor:{x:-99,y:-99},carry:null,snapUntil:0,readyT:-9,curl:1,firstFrame:true,hot:null,blade:true,hudLock:0,openV:1,hiRef:1.75,crush:null,crushCD:0,palmS:V(),cring:makeCrushRing(i)}}
 const hands=[newHand(0),newHand(1)];
 const _e=new THREE.Vector3(),_ray=new THREE.Raycaster(),_nd=new THREE.Vector2(),_fw=new THREE.Vector3(),_d=new THREE.Vector3();
 function rayAt(px,py){_nd.set(px/window.innerWidth*2-1,-(py/window.innerHeight)*2+1);_ray.setFromCamera(_nd,camera);return _ray.ray}
@@ -863,7 +873,12 @@ function finishHand(h,dt,f,dd){
   h.curl=dd(8,0)/Math.max(1e-3,dd(6,0));const t=nowS();
   const curled=h.curl<.8&&pr<.7;if(curled)h.readyT=t;
   const ext=[[8,6],[12,10],[16,14],[20,18]].map(([a,b])=>dd(a,0)>dd(b,0)*1.12),openN=ext.filter(Boolean).length;
-  const was=h.pinch;if(!h.pinch&&pr<.32&&!curled)h.pinch=true;else if(h.pinch&&pr>.5)h.pinch=false;
+  /* quão aberta está a mão (0 = punho, 1 = aberta): o 2º dedo mais esticado, para ignorar um dedo teimoso */
+  {const rs=[[8,5],[12,9],[16,13],[20,17]].map(([a,b])=>dd(a,0)/Math.max(1e-3,dd(b,0))).sort((x,y)=>y-x),m=rs[1];
+   h.hiRef=clamp(m>h.hiRef?lerp(h.hiRef,m,.25):h.hiRef-(h.hiRef-1.75)*Math.min(1,dt*.15),1.45,2.1);
+   const o=clamp((m-1)/(h.hiRef-1),0,1);h.openV=big?o:lerp(h.openV,o,1-Math.exp(-dt*22))}
+  const cLock=(h.crush&&h.crush.state==='gather')||h.crushCD>.3;
+  const was=h.pinch;if(!h.pinch&&pr<.32&&!curled&&!cLock)h.pinch=true;else if(h.pinch&&pr>.5)h.pinch=false;
   if(h.pinch&&!was)h.pinchEdge=1;if(!h.pinch&&was)h.pinchEdge=-1;
   h.pose=h.pinch?'pinch':openN>=3?'open':openN===0?'fist':(ext[0]&&openN===1)?'point':'idle';
   /* peteleco: indicador enrolado solta rápido */
@@ -885,6 +900,7 @@ function mouseUpdate(dt){
     h.L=2.6;h.hs=1;for(let i=0;i<21;i++)h.pts[i].copy(P);h.palm.copy(P);
     const v=P.clone().sub(h.palmPrev).multiplyScalar(1/Math.max(dt,.008));if(h.firstFrame){v.set(0,0,0);h.firstFrame=false;for(let i=0;i<21;i++)h.shown[i].copy(P)}h.vel.lerp(v,.5);h.palmPrev.copy(P);
     for(let j=0;j<5;j++){h.tipV[j].copy(h.vel);h.tipPrev[j].copy(P)}
+    h.openV=MOUSE.mode==='crush'&&!q.ghost?(q.down?Math.max(0,h.openV-dt/.8):Math.min(1,h.openV+dt*3.5)):1;
     const was=h.pinch;h.pinch=q.down&&(MOUSE.mode==='grab'||q.ghost);if(h.pinch&&!was)h.pinchEdge=1;if(!h.pinch&&was)h.pinchEdge=-1;
     h.pose=MOUSE.mode==='cut'?'open':'point';h.blade=MOUSE.mode==='cut'&&q.down;h.pinchPt.copy(P);
     h.hist.push({t,p:P.clone()});while(h.hist.length&&t-h.hist[0].t>.3)h.hist.shift();h.cursor.x=q.x;h.cursor.y=q.y;h.pinchPx=[q.x,q.y];
@@ -904,7 +920,7 @@ function ptEnd(e){if(!MOUSE.on)return;const s=ptSlot(e);if(s<0||!PT[s])return;co
 window.addEventListener('pointerup',ptEnd);window.addEventListener('pointercancel',ptEnd);
 window.addEventListener('contextmenu',e=>{if(MOUSE.on)e.preventDefault()});
 window.addEventListener('wheel',e=>{if(MOUSE.on)MOUSE.h=clamp(MOUSE.h-e.deltaY*.003,.1,4)},{passive:true});
-window.addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')doAct('blood');if(e.key==='1')setMode('grab');if(e.key==='2')setMode('flick');if(e.key==='3')setMode('cut');if(e.key==='p'||e.key==='P')doAct('pause');if(e.key==='c'||e.key==='C')doAct('calib')});
+window.addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')doAct('blood');if(e.key==='1')setMode('grab');if(e.key==='2')setMode('flick');if(e.key==='3')setMode('cut');if(e.key==='4')setMode('crush');if(e.key==='p'||e.key==='P')doAct('pause');if(e.key==='c'||e.key==='C')doAct('calib')});
 function setMode(m){MOUSE.mode=m;setModeBtn(m)}
 function setModeBtn(m){$$('[data-act^="mode-"]').forEach(b=>b.classList.toggle('on',b.dataset.act==='mode-'+m))}
 
@@ -928,6 +944,7 @@ function onPinchStart(h){
   if(bb){bb.carried=true;cells.delete(ck(bb.i,bb.j));h.carry={kind:'bld',b:bb};gridLines.visible=true;Sfx.play('pop')}}
 function onPinchEnd(h){
   const c=h.carry;if(!c)return;gridLines.visible=false;cellMark.visible=false;rangeRing.visible=false;
+  if(c.kind==='swarm'){crushRelease(h);return}
   if(c.kind==='enemy'){const e=c.e;h.carry=null;if(e.alive&&e.state==='held'){
       if(e.rip){const o=e.rip.b===h?e.rip.a:e.rip.b;e.rip=null;if(e.holder===h){e.holder=o;o.carry={kind:'enemy',e};return}}
       e.release(h.mouse?throwVel(h):throwVel(h))}return}
@@ -939,6 +956,7 @@ function onPinchEnd(h){
     b.carried=false;b.i=i;b.j=j;b.pos.set(i+.5,0,j+.5);cells.set(ck(i,j),b);b.mesh.position.copy(b.pos);Sfx.play('place');return}}
 function updateCarry(h,dt){
   const c=h.carry,P=h.pinchPt;
+  if(c.kind==='swarm')return;
   if(c.kind==='enemy'){const e=c.e;if(!e.alive||e.state!=='held'){h.carry=null;return}
     if(e.rip&&e.holder===h){const a=e.rip.a,b=e.rip.b;if(!a.active||!b.active){e.rip=null;return}
       const mid=a.pinchPt.clone().add(b.pinchPt).multiplyScalar(.5),d=a.pinchPt.distanceTo(b.pinchPt);
@@ -953,6 +971,77 @@ function updateCarry(h,dt){
   cellMark.visible=true;cellMark.position.set(i+.5,.05,j+.5);cellMark.material.color.setHex(ok?0x6be08a:0xff5d73);
   const type=c.kind==='ghost'?c.type:c.b.type;if(BDEF[type].range){rangeRing.visible=true;rangeRing.position.set(i+.5,.06,j+.5);rangeRing.scale.setScalar(BDEF[type].range)}else rangeRing.visible=false}
 function dropCarry(h){if(h.carry){h.pinch=false;onPinchEnd(h)}}
+
+/* ===== esmagar: fechar a mão perto dos inimigos junta todos; fechar por completo esmaga =====
+   mão aberta: só aparece o círculo (nada é puxado). Ao começar a fechar, os inimigos do círculo vão sendo puxados
+   na medida em que a mão fecha. Abrir de novo antes de fechar tudo solta todos. */
+const CR={arm:.8,start:.62,full:.14,cool:.7,max:12};
+const crushArea=h=>clamp(h.L*1.15,2.3,4.6);
+const ease=k=>k*k*(3-2*k);
+function crushPalm(h){const p=h.shown;h.palmS.set(0,0,0);for(const i of[0,5,9,13,17])h.palmS.add(p[i]);h.palmS.multiplyScalar(.2);return h.palmS}
+function crushCandidates(h){const P=h.palmS,R=crushArea(h),out=[];
+  for(const e of S.enemies){if(!e.alive||e.state==='held'||e.rip)continue;const c=e.center(),d=Math.hypot(c.x-P.x,c.z-P.z);if(d<R)out.push({e,d})}
+  out.sort((a,b)=>a.d-b.d);return out.slice(0,CR.max)}
+function crushUpdate(h,dt,t){
+  if(h.crushCD>0)h.crushCD-=dt;
+  h.dOpen=lerp(h.dOpen||0,(h.openV-(h.openPrev===undefined?h.openV:h.openPrev))/Math.max(dt,.008),1-Math.exp(-dt*12));h.openPrev=h.openV;
+  let c=h.crush;crushPalm(h);
+  if(h.carry&&h.carry.kind!=='swarm'){h.crush=null;return}
+  if(c&&c.state==='gather'&&(!h.carry||h.carry.kind!=='swarm')){crushRelease(h);return}
+  const sp=h.vel.length()/h.hs;
+  if(!c){
+    if(h.crushCD<=0&&!h.pinch&&h.openV>CR.arm&&(h.mouse?MOUSE.mode==='crush':sp<CHOP_V*.55)){
+      if(h.mouse||crushCandidates(h).length)h.crush=c={state:'armed',k:0,list:[],lastSnd:0}}
+    return}
+  if(c.state==='armed'){
+    if(h.pinch||(!h.mouse&&sp>CHOP_V*.9)||(h.mouse&&MOUSE.mode!=='crush')){h.crush=null;return}
+    if(h.openV<CR.start&&(h.dOpen<-.7||h.openV<CR.start-.2)){
+      const cand=crushCandidates(h);
+      if(!cand.length){if(h.openV<CR.arm-.3||!h.mouse)h.crush=null;return}
+      c.state='gather';c.list=cand.map(o=>o.e);c.k=0;
+      c.list.forEach((e,i)=>{e.grab(h);e.cr={x0:e.pos.x,y0:e.pos.y,z0:e.pos.z,a:Math.atan2(e.pos.z-h.palmS.z,e.pos.x-h.palmS.x),rad:cand[i].d,i}});
+      h.carry={kind:'swarm'};Sfx.play('pop');return}
+    if(!h.mouse&&h.openV<CR.arm-.25){h.crush=null}
+    else if(!h.mouse&&!crushCandidates(h).length){h.crush=null}
+    return}
+  /* gather */
+  c.list=c.list.filter(e=>e.alive&&e.state==='held'&&e.holder===h);
+  if(!c.list.length){h.carry=null;h.crush=null;h.crushCD=.3;return}
+  const k=clamp((CR.start-h.openV)/(CR.start-CR.full),0,1);
+  c.k=lerp(c.k,k,1-Math.exp(-dt*30));
+  if(h.openV>CR.start+.12){crushRelease(h,true);return}
+  const P=h.palmS,kk=ease(c.k),rate=1-Math.exp(-dt*18);
+  c.list.forEach((e,i)=>{const pack=.2+.11*Math.sqrt(e.cr.i),a=e.cr.a+c.k*1.4;
+    const tx=P.x+Math.cos(a)*pack,tz=P.z+Math.sin(a)*pack,ty=Math.max(P.y-e.def.neck*e.sc*.6,e.type==='lancer'?0:.2)+(e.cr.i%3)*.04;
+    const wob=Math.sin(t*55+i*2.7)*.035*c.k;
+    e.pos.x+=(lerp(e.cr.x0,tx,kk)+wob-e.pos.x)*rate;e.pos.z+=(lerp(e.cr.z0,tz,kk)-wob-e.pos.z)*rate;e.pos.y+=(lerp(e.cr.y0,ty,kk)-e.pos.y)*rate;
+    e.yaw+=dt*(2+c.k*8)*(i%2?1:-1)});
+  if(t-c.lastSnd>.13&&c.k>.05){Sfx.tone(130+c.k*300,110+c.k*320,.1,'triangle',.07+.07*c.k);c.lastSnd=t}
+  if(c.k>.7&&Math.random()<dt*14)emit(V(P.x,P.y,P.z),1,{colors:COL.spark,speed:1.8,size:.06,life:.3,grav:0});
+  if(h.openV<CR.full&&c.k>.93)crushDo(h,c)}
+function crushRelease(h,say){
+  const c=h.crush;h.carry=null;h.crush=null;h.crushCD=.4;
+  if(c&&c.list){for(const e of c.list){if(e.alive&&e.state==='held'&&e.holder===h){const a=rand(0,TAU);e.release(V(Math.cos(a)*1.6,2.2,Math.sin(a)*1.6))}}
+    if(say&&c.list.length)popText(h.palmS.clone().add(V(0,.6,0)),'Soltou','cyan')}}
+function crushDo(h,c){
+  const P=h.palmS.clone(),list=c.list.filter(e=>e.alive),n=list.length;h.carry=null;h.crush=null;h.crushCD=CR.cool;if(!n)return;
+  for(const e of list){e.crushed=true;e.pos.y=Math.max(.05,e.pos.y);e.kill('crush')}
+  S.crushed=(S.crushed||0)+n;
+  const R=crushArea(h);
+  if(BLOOD.on){emit(P,Math.min(150,70+n*9),{colors:COL.blood,speed:6.5,size:.12,life:1.25,grav:14,blood:true,spread:.7});splat(P.x,P.z,.55,5);
+    for(let i=0;i<4+n;i++)splat(P.x+rand(-1,1)*R*.4,P.z+rand(-1,1)*R*.4,.32,2)}
+  else emit(P,Math.min(90,40+n*6),{colors:COL.confetti,speed:5.5,size:.13,life:1,grav:5});
+  emit(P,28,{colors:COL.spark,speed:7,size:.09,life:.35,grav:0});emit(P,8,{colors:COL.poof,speed:3,size:.2,life:.5,grav:1});
+  Sfx.play('crush',.1);buzz([60,30,110]);doShake(Math.min(.75,.3+n*.05));S.slowT=.22;
+  if(n>=3)addCoins(4*n,P.clone().add(V(0,.4,0)));
+  popText(P.clone().add(V(0,.9,0)),n===1?'Esmagado!':'Esmagou '+n+'!',BLOOD.on?'red':'pink')}
+function crushVis(h,t){
+  const r=h.cring,c=h.crush,show=h.active&&c&&S.phase==='play'&&!S.paused;
+  if(!show){r.ring.visible=r.disc.visible=false;return}
+  const P=h.palmS,R=crushArea(h),g=c.state==='gather',k=g?ease(c.k):0,sc=R*(1-.78*k);
+  for(const m of[r.ring,r.disc]){m.visible=true;m.position.set(P.x,.07,P.z);m.scale.setScalar(Math.max(.2,sc))}
+  r.ring.material.opacity=g?.55+.4*k:.22+.08*Math.sin(t*5);r.disc.material.opacity=g?.1+.2*k:.05;
+  const col=g?(k>.75?0xff3b4f:0xffa84a):r.col;r.ring.material.color.setHex(col);r.disc.material.color.setHex(col)}
 
 const CHOP_V=8.5,PUNCH_V=5.5,FLICK_V=6.5;
 function distToEnemy(p,e){let m=1e9;for(const a of e.axis())m=Math.min(m,a.distanceTo(p));return m}
@@ -987,13 +1076,14 @@ function updateHands(dt){
   for(const h of hands){
     if(!h.mouse&&h.active&&t-h.lastSeen>.35){h.active=false;dropCarry(h);h.pinch=false;h.pinchEdge=0}
     h.vis.g.visible=h.active&&!(h.mouse&&false);
-    if(!h.active){const c=$('#hc'+h.id);c.style.display='none';continue}
+    if(!h.active){const c=$('#hc'+h.id);c.style.display='none';h.cring.ring.visible=h.cring.disc.visible=false;continue}
     /* a leitura da câmera chega a ~15-30 vezes por segundo; entre uma e outra a mão virtual segue a velocidade, para não parecer travada */
     {const age=Math.min(t-h.tDet,.12),ex=h.mouse?0:(1-Math.exp(-age*12))/12,kk=h.mouse?1:1-Math.exp(-dt*30);
      for(let i=0;i<21;i++){h.prev[i].copy(h.shown[i]);_e.copy(h.pts[i]);if(ex)_e.addScaledVector(h.pv[i],ex);h.shown[i].lerp(_e,kk)}
      if(!h.mouse){const s8=toScreen(h.shown[8]);h.cursor.x=s8.x;h.cursor.y=s8.y}}
     if(h.pinchEdge>0)onPinchStart(h);else if(h.pinchEdge<0)onPinchEnd(h);h.pinchEdge=0;
-    if(S.phase==='play'&&!S.paused){if(h.carry)updateCarry(h,dt);else contacts(h,dt,t)}
+    if(S.phase==='play'&&!S.paused){crushUpdate(h,dt,t);if(h.carry)updateCarry(h,dt);else contacts(h,dt,t)}
+    crushVis(h,t);
     drawHand(h);
     /* cursor / hover HUD */
     const c=$('#hc'+h.id);if(!h.mouse){c.style.display='block';c.style.transform=`translate(${h.cursor.x}px,${h.cursor.y}px)`;c.classList.toggle('down',h.pinch);
@@ -1008,7 +1098,8 @@ function drawHand(h){
   const pm=mouse?p[8]:h.palm,y=Math.max(.05,pm.y);v.shadow.position.set(pm.x,.04,pm.z);v.shadow.scale.setScalar(L*(mouse?.2:.45)*(1+y*.08));v.shadow.material.opacity=clamp(.4-y*.05,.08,.4);
   v.line.position.set(pm.x,y/2,pm.z);v.line.scale.set(.012*L,y,.012*L);
   const col=h.pinch?0xffc83d:(h.id?0xffa8e0:0x7ff2ff);v.jm.color.setHex(col);v.bm.color.setHex(col);v.line.material.color.setHex(col);
-  v.glow.material.opacity=h.pinch?.7:0;v.glow.position.copy(h.mouse?p[8]:h.pinchPt);v.glow.scale.setScalar(.16*L)}
+  const gat=h.crush&&h.crush.state==='gather';
+  v.glow.material.opacity=h.pinch?.7:gat?.25+.6*h.crush.k:0;v.glow.position.copy(gat?h.palmS:h.mouse?p[8]:h.pinchPt);v.glow.scale.setScalar((gat?.55*(1-.45*h.crush.k):.16)*L)}
 
 /* ===== câmera + MediaPipe ===== */
 const ASSET_URLS={};
@@ -1131,7 +1222,7 @@ function drawPip(c=$('#pipc'),stat=$('#pipstat')){const g=c.getContext('2d'),v=$
   let n=0;for(const h of hands){if(!h.active||h.mouse)continue;n++;g.strokeStyle=h.id?'#ffa8e0':'#7ff2ff';g.fillStyle=h.pinch?'#ffc83d':g.strokeStyle;g.lineWidth=2;
     for(const[a,b]of BONES){g.beginPath();g.moveTo((CAM.mirror?1-h.f[a].x:h.f[a].x)*c.width,h.f[a].y*c.height);g.lineTo((CAM.mirror?1-h.f[b].x:h.f[b].x)*c.width,h.f[b].y*c.height);g.stroke()}
     for(const f of h.f){g.beginPath();g.arc((CAM.mirror?1-f.x:f.x)*c.width,f.y*c.height,2.5,0,TAU);g.fill()}}
-  if(stat)stat.textContent=(n?n+(n>1?' mãos':' mão'):'procurando mão...')+(CAM.rate?' · '+CAM.rate.toFixed(0)+' leituras/s':'')}
+  if(stat)stat.textContent=(n?n+(n>1?' mãos':' mão')+' · aberta '+Math.round(100*(hands.find(h=>h.active&&!h.mouse)||{openV:0}).openV)+'%':'procurando mão...')+(CAM.rate?' · '+CAM.rate.toFixed(0)+' leituras/s':'')}
 
 /* ===== HUD e fluxo ===== */
 let startMode='defesa';
@@ -1167,7 +1258,7 @@ function begin(){
   $('#start').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#sbx').hidden=startMode!=='sandbox';$('#modes').hidden=!MOUSE.on;
   $('#campanel').hidden=true;$('#bcam').classList.remove('on');$('#camopts').hidden=!CAM.mode;$('#pip').hidden=!CAM.mode||CAMSET.view==='ar';$('[data-act=pause]').textContent='Pausar';
   $('#bfs').hidden=!(MOB&&canFs());
-  $('#hint').textContent=MOB&&!CAM.mode?'Arraste uma carta para o campo. Use dois dedos para segurar e rasgar. Os botões à direita trocam Pegar, Peteleco e Cortar.':CAM.mode?'Pince uma carta da prateleira e solte no campo. Dê petelecos, pegue e jogue, ou corte com a mão aberta.':'Arraste uma carta para o campo. Teclas 1, 2 e 3 trocam Pegar, Peteleco e Cortar.';
+  $('#hint').textContent=MOB&&!CAM.mode?'Arraste uma carta para o campo. Use dois dedos para segurar e rasgar. Os botões à direita trocam Pegar, Peteleco, Cortar e Esmagar (segure para fechar a mão).':CAM.mode?'Pince uma carta da prateleira e solte no campo. Dê petelecos, pegue e jogue, corte com a mão aberta ou feche a mão sobre eles para esmagar.':'Arraste uma carta para o campo. Teclas 1, 2, 3 e 4 trocam Pegar, Peteleco, Cortar e Esmagar (segure o botão para fechar a mão).';
   setTimeout(()=>{$('#hint').textContent=''},9000);
   if(MOUSE.on)setMode('grab');
   if(MOB&&window.innerHeight>window.innerWidth*1.1)setTimeout(()=>toast('Gire o celular para o modo paisagem para jogar melhor'),1200);
@@ -1184,7 +1275,7 @@ function endToMenu(){if(window.__newVersion){location.reload();return}showBest()
 function bestWave(){try{return+localStorage.getItem('mt_best')||0}catch(e){return 0}}
 function showBest(){const b=bestWave();$('#best').textContent=b?'Seu recorde: '+b+(b===1?' onda vencida.':' ondas vencidas.'):''}
 function gameOver(){if(S.phase!=='play')return;S.phase='over';dropAll();Sfx.play('lose');{const w0=Math.max(0,S.waveActive?S.wave-1:S.wave);if(S.mode==='defesa'&&w0>bestWave()){try{localStorage.setItem('mt_best',String(w0))}catch(e){}}}
-  const w=Math.max(0,S.waveActive?S.wave-1:S.wave);$('#overtxt').textContent='Você venceu '+w+(w===1?' onda':' ondas')+'. Derrotados: '+S.kills+'. Partidos ao meio: '+S.cuts+'. Jogados para fora: '+S.tossed+'. Pontos: '+S.score+'.';
+  const w=Math.max(0,S.waveActive?S.wave-1:S.wave);$('#overtxt').textContent='Você venceu '+w+(w===1?' onda':' ondas')+'. Derrotados: '+S.kills+'. Partidos ao meio: '+S.cuts+'. Esmagados: '+(S.crushed||0)+'. Jogados para fora: '+S.tossed+'. Pontos: '+S.score+'.';
   $('#hud').hidden=true;$('#over').hidden=false}
 $('#again').addEventListener('click',()=>begin());$('#tomenu').addEventListener('click',endToMenu);
 $('#goMouse').addEventListener('click',async()=>{stopCamera();CAM.mode=false;MOUSE.on=true;
