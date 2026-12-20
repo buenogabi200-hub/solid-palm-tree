@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b0820"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Mãos de Titã"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <script>
-window.__PWA=true;window.__BUILD='20/12 16:51';
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){window.__newVersion=true;if(window.__mt&&window.__mt.S.phase==='menu')location.reload()}had=true})}catch(e){}})}
+window.__PWA=true;window.__BUILD='20/12 17:00';
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){function chk(){try{r.update()}catch(e){}}document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setInterval(chk,30*60*1000)}).catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){window.__newVersion=true;if(window.__mt&&window.__mt.S.phase==='menu')location.reload()}had=true})}catch(e){}})}
 </script>
 <title>Mãos de Titã</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -818,8 +818,8 @@ class Enemy{
     if(this.skillDone.summon){const ph=this.phase,every=ph>=2?6:ph>=1?8:10;
       if(this.sumT===undefined)this.sumT=every;this.sumT-=dt;
       if(this.sumT<=0){this.sumT=every;
-        const mine=S.enemies.filter(e=>e.alive&&e.minion&&e.type==='skeleton').length,cap=ph>=2?16:12;
-        if(mine<cap&&S.enemies.length<70){this.castSkill={id:'resummon',n:Math.min(ph>=2?4:ph>=1?3:2,cap-mine)};this.castT=NECRO_CAST*.8;this.castFired=false;
+        const mine=S.enemies.filter(e=>e.alive&&e.minion&&e.type==='skeleton').length,cap=ph>=2?24:ph>=1?20:16;
+        if(mine<cap&&S.enemies.length<70){this.castSkill={id:'resummon',n:Math.min(ph>=2?8:ph>=1?6:4,cap-mine)};this.castT=NECRO_CAST*.8;this.castFired=false;
           popText(this.center().add(V(0,1.7*this.sc,0)),'Mais esqueletos!','purple');Sfx.play('fire',.1);
           emit(V(this.pos.x,.1,this.pos.z),12,{colors:[0x4a14a8,0x8a4dff],speed:2.6,size:.14,life:.6,grav:-.5})}}}}
   fireSkill(s){
