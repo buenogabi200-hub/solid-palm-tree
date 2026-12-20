@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b0820"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Mãos de Titã"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <script>
-window.__PWA=true;window.__BUILD='20/12 15:27';
+window.__PWA=true;window.__BUILD='20/12 15:50';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){try{var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(function(){});navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){window.__newVersion=true;if(window.__mt&&window.__mt.S.phase==='menu')location.reload()}had=true})}catch(e){}})}
 </script>
 <title>Mãos de Titã</title>
@@ -53,6 +53,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bossbar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px;font:800 13px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#d9b8ff}
 #bossbar .bar{height:12px}#bossfill{background:linear-gradient(90deg,#7c3aed,#ff4d6d)!important}#bossbar.shield #bossfill{background:linear-gradient(90deg,#8bc9ff,#c8a8ff)!important}
 #hud.boss #toast{top:128px}
+#hud>#restbar{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;pointer-events:auto;max-width:calc(100% - 32px)}
+#restbar .rtxt{display:flex;flex-direction:column;gap:1px;min-width:0}
+#restbar .rtxt b{font:800 19px/1.1 var(--f-display);color:var(--gold)}
+#restbar .rtxt small{color:var(--ink2);font-size:13px}
+.rgo{pointer-events:auto;border:0;border-radius:12px;padding:8px 18px;min-height:48px;font:800 18px var(--f-display);background:var(--gold);color:#2a1d00;box-shadow:0 4px 0 #b8861a;white-space:nowrap}
+.rgo:hover,.rgo.hot{background:#ffe08a;outline:3px solid var(--hand);outline-offset:2px}
+#hud.rest #toast{top:146px}
 #sbx{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:calc(100dvh - 270px);overflow-y:auto;overscroll-behavior:contain}#sbx[hidden]{display:none}#sbx h4,#sbx #clearbtn{grid-column:1/-1}#sbx .hbtn{padding-left:8px;padding-right:8px;white-space:nowrap}
 .side h4,.modes h4{margin:0 0 2px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
 .modes{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:150px;display:flex;flex-direction:column;gap:8px;padding:10px}
@@ -141,6 +148,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   #sbx{gap:4px;grid-template-columns:repeat(3,auto);max-height:calc(100dvh - 130px)}#sbx .hbtn{min-height:28px;padding:1px 4px;font-size:12px}
   #bossbar{top:44px;left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;padding:3px 12px 5px;width:min(42vw,340px)}#bossbar small{font-size:11px;margin-bottom:2px}#bossbar .bar{height:9px}
   #hud.boss #toast{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;top:82px}
+  #hud>#restbar{top:46px;padding:4px 4px 4px 12px;gap:10px}#restbar .rtxt b{font-size:15px}#restbar .rtxt small{font-size:11px}.rgo{min-height:36px;font-size:15px;padding:4px 14px;box-shadow:0 3px 0 #b8861a}#hud.rest #toast{top:104px}
   #pip{width:96px;bottom:max(6px,env(safe-area-inset-bottom,0px))}
   .sheet{padding:14px;gap:14px}.sheet h1{font-size:34px}.sheet p{font-size:14px;margin-top:6px}.how{gap:5px;margin-top:10px}.how li{font-size:12px;grid-template-columns:92px 1fr}.how b{font-size:14px}
   .big{min-height:46px;padding:10px;font-size:17px}.note{font-size:11.5px}
@@ -155,6 +163,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .modes{bottom:132px}.side{top:132px}
 }
 #hud.upgopen .hint{display:none}
+@media (orientation:portrait) and (max-width:760px){#hud>#restbar{top:auto;left:16px;transform:none;bottom:calc(200px + env(safe-area-inset-bottom,0px));width:calc(100% - 150px);flex-wrap:wrap;padding:8px}.rgo{flex:1}#hud.upgopen #restbar{bottom:calc(240px + env(safe-area-inset-bottom,0px))}#hud.rest #toast{top:auto;bottom:calc(346px + env(safe-area-inset-bottom,0px))}#hud.upgopen.rest #toast{bottom:calc(386px + env(safe-area-inset-bottom,0px))}}
 @media (orientation:portrait) and (max-width:760px){#hud.upgopen .modes{bottom:calc(172px + env(safe-area-inset-bottom,0px))}#hud.upgopen #toast{bottom:calc(176px + env(safe-area-inset-bottom,0px))}#hud.upgopen.boss #bossbar{bottom:calc(240px + env(safe-area-inset-bottom,0px))}}
 @media (orientation:portrait) and (max-width:520px){#hud>#upg{flex-direction:column;align-self:stretch}#upg .uhead{flex-direction:row;align-items:center;gap:10px;padding:0 2px}#upg .uhead .hbtn{margin:0 0 0 auto}.ucard{width:auto;flex:1;min-width:0;padding:6px 4px}.ucard b{font-size:14px}}
 @media (prefers-reduced-motion:reduce){.pop{animation-duration:.01s}}
@@ -181,6 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button class="hbtn" data-act="menu">Menu</button>
     </div>
   </div>
+  <div id="restbar" class="panel" hidden><div class="rtxt"><b>Pausa</b><small id="restnext">Próxima: onda 3</small></div><button class="rgo" id="restgo" data-act="next-wave">Começar onda 3</button></div>
   <div id="bossbar" class="panel" hidden><small id="bossname">Chefe</small><div class="bar"><i id="bossfill"></i></div></div>
   <div id="campanel" class="campanel panel" hidden>
     <small>Câmera</small>
@@ -245,7 +255,8 @@ button{font:inherit;color:inherit;cursor:pointer}
         <li><b>Partir ao meio</b><span>Mão aberta e reta, num golpe rápido atravessando o inimigo.</span></li>
         <li><b>Esmagar</b><span>Mão aberta sobre os inimigos, depois feche a mão: eles são puxados conforme você fecha. Feche por completo para esmagar todos. Abrir antes solta.</span></li>
         <li><b>Inimigos</b><span>Goblins rápidos, esqueletos que se reerguem, orcs pesados, fantasmas que atravessam tudo, aranhas que prendem torres e o golem de pedra. Chefes nas ondas 5, 10, 15 e 20.</span></li>
-        <li><b>Melhorias</b><span>Toque numa torre (ou pince e solte rápido) para gastar moedas: o arqueiro melhora vida, velocidade e dano; o canhão melhora dano e vida.</span></li>
+        <li><b>Melhorias</b><span>Toque numa torre ou no castelo (ou pince e solte rápido) para gastar moedas: o arqueiro melhora vida, velocidade e dano; o canhão, dano e vida; o castelo, vida.</span></li>
+        <li><b>Pausas</b><span>A cada 2 ou 3 ondas, e sempre antes de um chefe, o jogo para e espera você tocar em Começar.</span></li>
         <li><b>Soco</b><span>Punho fechado em movimento rápido.</span></li>
         <li><b>Construir</b><span>Pince uma carta da prateleira e solte no campo.</span></li>
         <li><b>Profundidade</b><span>Aproxime a mão da câmera para descer até a mesa. A sombra no chão mostra onde ela está.</span></li>
@@ -681,6 +692,13 @@ const castle={pos:V(8.6,0,0),radius:1.9,hp:200,maxHp:200,alive:true,flash:0,mats
 castle.mesh=buildCastle();castle.mesh.scale.setScalar(.88);castle.mesh.position.copy(castle.pos);scene.add(castle.mesh);
 castle.mesh.traverse(o=>{if(o.isMesh&&castle.mats.indexOf(o.material)<0)castle.mats.push(o.material)});
 castle.bar=makeBar(2.4);scene.add(castle.bar);castle.bar.visible=true;
+/* castelo também tem melhoria (só vida); usa a mesma lógica de compra das torres */
+Object.assign(castle,{type:'castelo',def:{name:'Castelo',hp:200},lv:{hp:0,rate:0,dmg:0},badge:null,topY:4.3,
+  stat(k){return Building.prototype.stat.call(this,k)},upTotal(){return this.lv.hp},
+  upgrade(k){return Building.prototype.upgrade.call(this,k)},
+  refreshLook(){const n=this.upTotal();if(n<=0){if(this.badge)this.badge.visible=false;return}
+    if(!this.badge){this.badge=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));this.badge.scale.set(1.2,.6,1);this.badge.renderOrder=6;this.badge.position.set(this.pos.x-2.0,3.4,this.pos.z);scene.add(this.badge)}
+    this.badge.visible=true;this.badge.material.map=badgeTex(n+1);this.badge.material.needsUpdate=true}});
 
 function flashMats(mats,f){const e=f*.7;for(const m of mats)if(m.emissive)m.emissive.setRGB(e,e*.8,e*.8)}
 function collect(root){const a=[];root.traverse(o=>{if(o.isMesh&&a.indexOf(o.material)<0)a.push(o.material)});return a}
@@ -961,7 +979,8 @@ const BDEF={
 /* melhorias: cada atributo sobe do Nv 1 ao Nv 5 (4 compras); mul = ganho sobre o valor base por compra */
 const UPG={
   arqueiro:[{k:'hp',name:'Vida',mul:.4,cost:[30,45,65,90]},{k:'rate',name:'Velocidade',mul:.25,cost:[35,55,80,110]},{k:'dmg',name:'Dano',mul:.35,cost:[40,60,85,120]}],
-  canhao:[{k:'dmg',name:'Dano',mul:.35,cost:[60,90,130,180]},{k:'hp',name:'Vida',mul:.4,cost:[45,70,100,140]}]};
+  canhao:[{k:'dmg',name:'Dano',mul:.35,cost:[60,90,130,180]},{k:'hp',name:'Vida',mul:.4,cost:[45,70,100,140]}],
+  castelo:[{k:'hp',name:'Vida',mul:.25,cost:[80,120,170,230]}]};
 const upgDef=(type,k)=>UPG[type]&&UPG[type].find(u=>u.k===k);
 const _badges=new Map();
 function badgeTex(n){if(_badges.has(n))return _badges.get(n);const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
@@ -979,7 +998,7 @@ class Building{
     const c=u.cost[L];if(S.mode==='defesa'){if(S.coins<c)return'poor';S.coins-=c}
     this.lv[k]++;
     if(k==='hp'){const old=this.maxHp;this.maxHp=Math.round(this.stat('hp'));this.hp=Math.min(this.maxHp,this.hp+(this.maxHp-old));setBar(this.bar,this.hp/this.maxHp);this.bar.visible=this.hp<this.maxHp}
-    this.refreshLook();const top=V(this.pos.x,1.5,this.pos.z);
+    this.refreshLook();const top=V(this.pos.x,this.topY||1.5,this.pos.z);
     emit(top,24,{colors:[0xffc83d,0xfff1a8,0xffffff],speed:3.2,size:.12,life:.7,grav:2});
     popText(top.clone().add(V(0,.7,0)),u.name+' Nv '+(this.lv[k]+1)+'!','gold');Sfx.play('coin',.14);this.flash=.5;return'ok'}
   refreshLook(){const n=this.upTotal();this.mesh.scale.setScalar(1+.035*n);if(n<=0)return;
@@ -1097,15 +1116,19 @@ function startWave(n){S.wave=n;S.queue=[];S.grave=[];const L=3+n,D=n>=2?Math.flo
   if(NEW_MOB[n])setTimeout(()=>{if(S.phase==='play')toast('Novo inimigo: '+EDEF[NEW_MOB[n]].name)},1400)}
 function spawnType(type){const d=EDEF[type];if(d.boss){banner('Chefe: '+d.name);Sfx.play('horn');doShake(.3)}
   if(d.fly)spawnEnemy(type,-HX-1.4,rand(-5,5));else spawnEnemy(type,-HX+.5,d.boss?rand(-1.5,1.5):rand(-3.5,3.5))}
+/* pausa: depois das ondas 2, 4, 7, 9, 12, 14... (a cada 2 ou 3 ondas, sempre antes de um chefe) o jogo espera o jogador */
+const restAfter=n=>n%5===2||n%5===4;
+function startNextWave(){if(S.mode!=='defesa'||!S.rest||S.phase!=='play'||S.paused)return;S.rest=false;startWave(S.wave+1)}
 function updateWaves(dt){
   if(S.mode!=='defesa')return;
   if(S.waveActive){S.waveT+=dt;while(S.queue.length&&S.queue[0].t<=S.waveT){spawnType(S.queue.shift().type)}
-    if(!S.queue.length&&!S.enemies.some(e=>e.alive)){S.waveActive=false;S.nextT=6;addCoins(25+S.wave*5,V(0,2,0));banner('Onda vencida!')}}
-  else if(S.phase==='play'){S.nextT-=dt;if(S.nextT<=0)startWave(S.wave+1)}}
+    if(!S.queue.length&&!S.enemies.some(e=>e.alive)){S.waveActive=false;S.nextT=6;addCoins(25+S.wave*5,V(0,2,0));banner('Onda vencida!');
+      if(restAfter(S.wave)){S.rest=true;setTimeout(()=>{if(S.rest&&S.phase==='play')toast('Pausa: coloque e melhore torres. Comece a próxima onda quando quiser.')},1500)}}}
+  else if(S.phase==='play'&&!S.rest){S.nextT-=dt;if(S.nextT<=0)startWave(S.wave+1)}}
 
 function clearWorld(){clearBlood();for(const e of [...S.enemies])e.removeNow();for(const b of [...S.buildings])b.dispose();for(const p of S.proj)scene.remove(p.m);S.proj=[];
   for(const h of S.halves)scene.remove(h.g);S.halves=[];S.queue=[]}
-function resetGame(mode){clearWorld();S.mode=mode;S.score=0;S.kills=0;S.cuts=0;S.crushed=0;S.tossed=0;S.wave=0;S.waveActive=false;S.curse=1;S.grave=[];S.necro=null;S.nextT=3;castle.hp=castle.maxHp;castle.alive=true;S.coins=mode==='sandbox'?99999:150;S.paused=false}
+function resetGame(mode){clearWorld();S.mode=mode;S.score=0;S.kills=0;S.cuts=0;S.crushed=0;S.tossed=0;S.wave=0;S.waveActive=false;S.rest=false;castle.lv={hp:0,rate:0,dmg:0};castle.maxHp=castle.def.hp;castle.refreshLook();S.curse=1;S.grave=[];S.necro=null;S.nextT=3;castle.hp=castle.maxHp;castle.alive=true;S.coins=mode==='sandbox'?99999:150;S.paused=false}
 
 /* ===== mãos: filtro, mapeamento câmera -> cena, gestos ===== */
 const nowS=()=>performance.now()/1000;
@@ -1210,7 +1233,8 @@ window.addEventListener('pointerdown',e=>{Sfx.init();if(!MOUSE.on)return;
 /* toque rápido numa torre abre as melhorias (no modo Pegar, quando a pinça já pegou a torre, quem abre é onPinchEnd) */
 function enemyNearPx(x,y){const R=Math.max(40,window.innerHeight*.07)*.9;for(const e of S.enemies){if(!e.alive||e.state==='dying')continue;const p=toScreen(e.center());if(Math.hypot(p.x-x,p.y-y)<R)return true}return false}
 function tapTower(x,y){if(S.phase!=='play'||S.paused||enemyNearPx(x,y))return;const R=Math.max(40,window.innerHeight*.07);
-  let best=null,bd=R;for(const b of S.buildings){if(!b.alive||b.carried)continue;const p=toScreen(V(b.pos.x,.55,b.pos.z)),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=b}}
+  let best=null,bd=1;for(const b of S.buildings){if(!b.alive||b.carried)continue;const p=toScreen(V(b.pos.x,.55,b.pos.z)),d=Math.hypot(p.x-x,p.y-y)/R;if(d<bd){bd=d;best=b}}
+  {const p=toScreen(V(castle.pos.x,1.6,castle.pos.z)),d=Math.hypot(p.x-x,p.y-y)/(R*2.4);if(d<bd){bd=d;best=castle}}
   if(best)selectBuilding(best)}
 function ptEnd(e){if(!MOUSE.on)return;const s=ptSlot(e);if(s<0||!PT[s])return;const q=PT[s];
   if(q.down&&!q.ghost&&q.tapOK&&(MOUSE.mode!=='grab'||!hands[s].carry)&&q.t0&&performance.now()-q.t0<400&&Math.hypot(e.clientX-q.x0,e.clientY-q.y0)<14)tapTower(e.clientX,e.clientY);
@@ -1218,7 +1242,7 @@ function ptEnd(e){if(!MOUSE.on)return;const s=ptSlot(e);if(s<0||!PT[s])return;co
 window.addEventListener('pointerup',ptEnd);window.addEventListener('pointercancel',ptEnd);
 window.addEventListener('contextmenu',e=>{if(MOUSE.on)e.preventDefault()});
 window.addEventListener('wheel',e=>{if(MOUSE.on)MOUSE.h=clamp(MOUSE.h-e.deltaY*.003,.1,4)},{passive:true});
-window.addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')doAct('blood');if(e.key==='1')setMode('grab');if(e.key==='2')setMode('flick');if(e.key==='3')setMode('cut');if(e.key==='4')setMode('crush');if(e.key==='p'||e.key==='P')doAct('pause');if(e.key==='c'||e.key==='C')doAct('calib');if(e.key==='Escape')closeUpg()});
+window.addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')doAct('blood');if(e.key==='1')setMode('grab');if(e.key==='2')setMode('flick');if(e.key==='3')setMode('cut');if(e.key==='4')setMode('crush');if(e.key==='p'||e.key==='P')doAct('pause');if(e.key==='c'||e.key==='C')doAct('calib');if(e.key==='Escape')closeUpg();if(e.key==='Enter')startNextWave()});
 function setMode(m){MOUSE.mode=m;setModeBtn(m)}
 function setModeBtn(m){$$('[data-act^="mode-"]').forEach(b=>b.classList.toggle('on',b.dataset.act==='mode-'+m))}
 
@@ -1240,6 +1264,7 @@ function onPinchStart(h){
     if(best.state==='held'&&best.holder&&best.holder!==h&&best.holder.active){best.rip={a:best.holder,b:h,d0:best.holder.pinchPt.distanceTo(P)};h.carry={kind:'rip',e:best};Sfx.play('pop');return}
     best.grab(h);h.carry={kind:'enemy',e:best};Sfx.play('pop');return}
   let bb=null,bdb=1.1+h.hs*.3;for(const b of S.buildings){if(!b.alive)continue;const d=gmetric(P,V(b.pos.x,.5,b.pos.z));if(d<bdb){bdb=d;bb=b}}
+  if(!bb&&gmetric(P,V(castle.pos.x,1.2,castle.pos.z))<castle.radius+.9+h.hs*.3){h.carry={kind:'castle',t0:nowS(),p0:P.clone(),maxD:0};return}
   if(bb){bb.carried=true;cells.delete(ck(bb.i,bb.j));h.carry={kind:'bld',b:bb,t0:nowS(),p0:P.clone(),maxD:0};gridLines.visible=true;Sfx.play('pop')}}
 function onPinchEnd(h){
   const c=h.carry;if(!c)return;gridLines.visible=false;cellMark.visible=false;rangeRing.visible=false;
@@ -1251,6 +1276,7 @@ function onPinchEnd(h){
   if(c.kind==='ghost'){h.carry=null;const P=h.pinchPt,i=cellOf(P.x),j=cellOf(P.z);
     if(!cellBlocked(i,j)&&(S.mode==='sandbox'||S.coins>=c.cost)){if(S.mode==='defesa')S.coins-=c.cost;placeBuilding(c.type,i,j)}else{Sfx.play('nope');popText(c.m.position,'Aqui não','bad')}
     scene.remove(c.m);disposeObj(c.m);return}
+  if(c.kind==='castle'){h.carry=null;if(nowS()-c.t0<(h.mouse?.5:.9)&&c.maxD<(h.mouse?.45:.9)&&!(h.snapUntil>nowS()))selectBuilding(castle);return}
   if(c.kind==='bld'){h.carry=null;const b=c.b,P=h.pinchPt;
     /* pinça curta e parada sobre a torre = abrir as melhorias (não move) */
     const tap=nowS()-c.t0<(h.mouse?.5:.9)&&c.maxD<(h.mouse?.45:.9)&&!(h.snapUntil>nowS());
@@ -1268,6 +1294,7 @@ function updateCarry(h,dt){
       return}
     e.pos.set(P.x,Math.max(P.y-e.def.neck*e.sc,e.def.fly?.2:0),P.z);e.yaw=angLerp(e.yaw,Math.atan2(h.vel.x,h.vel.z||.001),Math.min(1,dt*3)*(h.vel.length()>2?1:0));return}
   if(c.kind==='rip'){if(!c.e.alive||c.e.state!=='held'){h.carry=null}return}
+  if(c.kind==='castle'){c.maxD=Math.max(c.maxD,P.distanceTo(c.p0));return}
   if(c.kind==='bld')c.maxD=Math.max(c.maxD,P.distanceTo(c.p0));
   const m=c.kind==='ghost'?c.m:c.b.mesh;const i=cellOf(P.x),j=cellOf(P.z);
   m.position.set(P.x,Math.max(.35,P.y*.7),P.z);const ok=c.kind==='ghost'?!cellBlocked(i,j)&&(S.mode==='sandbox'||S.coins>=c.cost):!cellBlocked(i,j);
@@ -1540,6 +1567,7 @@ function toggleFs(){const d=document,el=d.documentElement;
 function doAct(a){
   if(a==='pause'){if(S.phase!=='play')return;S.paused=!S.paused;$('[data-act=pause]').textContent=S.paused?'Continuar':'Pausar';if(S.paused)banner('Pausado')}
   else if(a==='upg-close')closeUpg();
+  else if(a==='next-wave')startNextWave();
   else if(a&&a.startsWith('upg-'))upgradeSel(a.slice(4));
   else if(a==='calib'){CAM.s0=null;CAM.acc=[];toast('Calibrando a altura: mantenha a mão na distância confortável')}
   else if(a==='pip'){const p=$('#pip');p.hidden=!p.hidden}
@@ -1561,6 +1589,8 @@ function updateHud(){
   $('#castlebar').style.width=(castle.hp/castle.maxHp*100)+'%';
   const boss=S.enemies.find(e=>e.alive&&e.def.boss),bb=$('#bossbar');bb.hidden=!boss;$('#hud').classList.toggle('boss',!!boss);
   if(boss){$('#bossname').textContent=boss.def.name+(boss.shieldT>0?' · protegido':'');$('#bossfill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%';bb.classList.toggle('shield',boss.shieldT>0)}
+  const rb=$('#restbar'),rest=!!S.rest&&S.phase==='play'&&S.mode==='defesa';rb.hidden=!rest;$('#hud').classList.toggle('rest',rest);
+  if(rest){const n=S.wave+1,bt=BOSS_WAVE[n],k=n+'|'+(bt||'');if(rb.dataset.k!==k){rb.dataset.k=k;$('#restnext').textContent=bt?'Próxima: onda '+n+', com o chefe '+EDEF[bt].name:'Próxima: onda '+n;$('#restgo').textContent='Começar onda '+n}}
   $$('.pcard').forEach(c=>c.classList.toggle('no',S.mode==='defesa'&&S.coins<BDEF[c.dataset.build].cost))}
 /* ===== melhorias das torres ===== */
 const SEL={b:null,idle:0};
@@ -1575,7 +1605,7 @@ function selectBuilding(b){
   SEL.b=b;SEL.idle=0;renderUpg();$('#upg').hidden=false;$('#hud').classList.add('upgopen');Sfx.play('pop',.08)}
 function closeUpg(){if(!SEL.b&&$('#upg').hidden)return;SEL.b=null;$('#upg').hidden=true;$('#hud').classList.remove('upgopen');selRing.visible=false;selRange.visible=false}
 const fmtN=n=>{const r=Math.round(n*10)/10;return(Number.isInteger(r)?String(r):r.toFixed(1)).replace('.',',')};
-function upgVal(b,k,lv){const u=upgDef(b.type,k),v=BDEF[b.type][k]*(1+u.mul*lv);return k==='hp'?String(Math.round(v)):k==='rate'?fmtN(v)+'/s':fmtN(v)}
+function upgVal(b,k,lv){const u=upgDef(b.type,k),v=b.def[k]*(1+u.mul*lv);return k==='hp'?String(Math.round(v)):k==='rate'?fmtN(v)+'/s':fmtN(v)}
 function renderUpg(){const b=SEL.b;if(!b)return;
   $('#upgname').textContent=b.def.name;$('#upglv').textContent='Nível '+(b.upTotal()+1);
   $('#upgcards').innerHTML=UPG[b.type].map(u=>{const L=b.lv[u.k],max=L>=u.cost.length;
@@ -1589,9 +1619,9 @@ function upgradeSel(k){const b=SEL.b;if(!b)return;SEL.idle=0;const r=b.upgrade(k
   if(r==='poor'){toast('Moedas insuficientes');Sfx.play('nope')}else if(r==='max'){toast('Esse já está no máximo');Sfx.play('nope')}
   renderUpg();updateHud()}
 function upgTick(dt){const b=SEL.b;if(!b)return;
-  if(!b.alive||S.phase!=='play'||!S.buildings.includes(b)){closeUpg();return}
+  if(!b.alive||S.phase!=='play'||(b!==castle&&!S.buildings.includes(b))){closeUpg();return}
   SEL.idle+=dt;if(SEL.idle>15){closeUpg();return}
-  const p=b.mesh.position,t=performance.now()/1000;selRing.visible=true;selRing.position.set(p.x,.05,p.z);selRing.scale.setScalar(1+Math.sin(t*5)*.05);
+  const p=b.mesh.position,t=performance.now()/1000;selRing.visible=true;selRing.position.set(p.x,.05,p.z);selRing.scale.setScalar((b===castle?3.2:1)*(1+Math.sin(t*5)*.05));
   if(b.def.range){selRange.visible=true;selRange.position.set(p.x,.055,p.z);selRange.scale.setScalar(b.def.range)}
   upgAfford()}
 function begin(){
@@ -1667,7 +1697,7 @@ $('#bblood').classList.toggle('on',BLOOD.on);showBest();refreshCamUI();
 if(window.__BUILD)$('#ver').textContent='Versão '+window.__BUILD;
 if(MOB){$('#goMouse').textContent='Jogar com toque';$$('.note.mousehelp').forEach(n=>n.textContent='Toque: arraste para pegar e arremessar. Com dois dedos você usa as duas mãos e pode rasgar um inimigo. Os botões Pegar, Peteleco e Cortar ficam à direita.')}
 window.addEventListener('resize',fitCamera);fitCamera();requestAnimationFrame(frame);
-window.__mt={selectBuilding,closeUpg,UPG,BDEF,EDEF,startWave,spawnType,V,S,hands,ingest,CAM,castle,spawnEnemy,sliceEnemy,placeBuilding,begin,MOUSE,startGhost,doAct,camera,scene,Sfx,setMode,lmPx,toScreen,hudAt,renderer,sun};
+window.__mt={startNextWave,selectBuilding,closeUpg,UPG,BDEF,EDEF,startWave,spawnType,V,S,hands,ingest,CAM,castle,spawnEnemy,sliceEnemy,placeBuilding,begin,MOUSE,startGhost,doAct,camera,scene,Sfx,setMode,lmPx,toScreen,hudAt,renderer,sun};
 
 
 })();
